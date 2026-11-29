@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigiRandevuSistemi.Data;
 using VeterinerKlinigiRandevuSistemi.Models;
@@ -120,7 +121,7 @@ public class RandevuServisi : IRandevuServisi
             return RandevuSonucu.Hata($"En fazla {EnFazlaGunSonrasi} gün sonrasına randevu alınabilir.");
         }
 
-        // 4) Veterinerin o günkü çalışma saatleri içinde mi?
+        // Veterinerin o günkü çalışma saatleri içinde mi?
         var basSaat = TimeOnly.FromDateTime(baslangic);
         var bitSaat = TimeOnly.FromDateTime(bitis);
         var gununAraliklari = await _db.MusaitlikSaatleri
@@ -134,7 +135,7 @@ public class RandevuServisi : IRandevuServisi
             return RandevuSonucu.Hata("Seçilen saat veterinerin çalışma saatleri dışında.");
         }
 
-        // 5) Çakışma kontrolü + kayıt tek transaction içinde.
+        // Çakışma kontrolü + kayıt tek transaction içinde.
         // Aynı anda iki kişi aynı saate basarsa ikincisi kontrolde yakalanır.
         await using var islem = await _db.Database.BeginTransactionAsync();
 
@@ -205,18 +206,145 @@ public class RandevuServisi : IRandevuServisi
         return RandevuSonucu.Tamam("Randevu iptal edildi.", randevu.Id);
     }
 
-    //Listeleme: Kullanıcının Randevuları
+    //Kullanıcının Randevuları
     public async Task<List<RandevuOzeti>> KullanicininRandevulariAsync(string kullaniciId)
     {
-        // Projeksiyon: 4 tabloyu (Randevu, EvcilHayvan, Veteriner, Klinik, Hizmet) join'leyip sadece ekranda lazım olan kolonları çeker.
         return await _db.Randevular
             .AsNoTracking()
             .Where(r => r.EvcilHayvan!.SahipId == kullaniciId)
             .OrderByDescending(r => r.BaslangicZamani)
-            .Select(r => new RandevuOzeti
+            .Select(OzetSecici)
+            .ToListAsync();
+    }
+
+    public Task<RandevuDetayi?> KullanicininRandevuDetayiAsync(string kullaniciId, int randevuId)
+    {
+        var kaynak = _db.Randevular.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
+        return DetayGetirAsync(kaynak, randevuId);
+    }
+
+    private IQueryable<Randevu> VeterinerinRandevuSorgusu(string veterinerKullaniciId) =>
+        _db.Randevular.Where(r => r.Veteriner!.KullaniciId == veterinerKullaniciId);
+
+    public async Task<List<RandevuOzeti>> VeterinerinRandevulariAsync(string veterinerKullaniciId)
+    {
+        return await VeterinerinRandevuSorgusu(veterinerKullaniciId)
+            .AsNoTracking()
+            .OrderBy(r => r.BaslangicZamani)
+            .Select(OzetSecici)
+            .ToListAsync();
+    }
+
+    public Task<RandevuDetayi?> VeterinerinRandevuDetayiAsync(string veterinerKullaniciId, int randevuId)
+    {
+        return DetayGetirAsync(VeterinerinRandevuSorgusu(veterinerKullaniciId), randevuId);
+    }
+
+    public Task<RandevuSonucu> RandevuOnaylaAsync(string veterinerKullaniciId, int randevuId)
+        => BekleyeniSonuclandirAsync(veterinerKullaniciId, randevuId, RandevuDurumu.Onaylandi, "Randevu onaylandı.");
+
+    public Task<RandevuSonucu> RandevuReddetAsync(string veterinerKullaniciId, int randevuId)
+        => BekleyeniSonuclandirAsync(veterinerKullaniciId, randevuId, RandevuDurumu.Reddedildi, "Randevu reddedildi. Saat tekrar boşa çıktı.");
+
+    private async Task<RandevuSonucu> BekleyeniSonuclandirAsync(
+        string veterinerKullaniciId, int randevuId, RandevuDurumu yeniDurum, string basariMesaji)
+    {
+        var randevu = await VeterinerinRandevuSorgusu(veterinerKullaniciId)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu is null)
+        {
+            return RandevuSonucu.Hata("Randevu bulunamadı.");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return RandevuSonucu.Hata("Sadece onay bekleyen randevular onaylanabilir veya reddedilebilir.");
+        }
+        if (randevu.BaslangicZamani <= DateTime.Now)
+        {
+            return RandevuSonucu.Hata("Saati geçmiş bir randevunun durumu değiştirilemez.");
+        }
+
+        randevu.Durum = yeniDurum;
+        await _db.SaveChangesAsync();
+        return RandevuSonucu.Tamam(basariMesaji, randevu.Id);
+    }
+
+    public async Task<RandevuSonucu> MuayeneNotuKaydetAsync(string veterinerKullaniciId, int randevuId, MuayeneNotuTalebi not)
+    {
+        var randevu = await VeterinerinRandevuSorgusu(veterinerKullaniciId)
+            .Include(r => r.MuayeneNotu)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu is null)
+        {
+            return RandevuSonucu.Hata("Randevu bulunamadı.");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+        {
+            return RandevuSonucu.Hata("Muayene notu sadece onaylanmış randevulara yazılabilir.");
+        }
+        if (randevu.Durum == RandevuDurumu.Onaylandi && randevu.BaslangicZamani.Date > DateTime.Today)
+        {
+            return RandevuSonucu.Hata("Randevu günü gelmeden muayene notu yazılamaz.");
+        }
+        if (string.IsNullOrWhiteSpace(not.Teshis))
+        {
+            return RandevuSonucu.Hata("Teşhis zorunludur.");
+        }
+
+        bool yeniKayit = randevu.MuayeneNotu is null;
+        if (yeniKayit)
+        {
+            randevu.MuayeneNotu = new MuayeneNotu();
+        }
+
+        randevu.MuayeneNotu!.Teshis = not.Teshis.Trim();
+        randevu.MuayeneNotu.Tedavi = BosIseNull(not.Tedavi);
+        randevu.MuayeneNotu.Notlar = BosIseNull(not.Notlar);
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+
+        await _db.SaveChangesAsync();
+
+        return RandevuSonucu.Tamam(
+            yeniKayit ? "Muayene notu kaydedildi, randevu tamamlandı." : "Muayene notu güncellendi.",
+            randevu.Id);
+    }
+
+    private static readonly Expression<Func<Randevu, RandevuOzeti>> OzetSecici = r => new RandevuOzeti
+    {
+        Id = r.Id,
+        HayvanAdi = r.EvcilHayvan!.Ad,
+        HayvanTuru = r.EvcilHayvan.Tur,
+        SahipAdi = r.EvcilHayvan.Sahip!.Ad + " " + r.EvcilHayvan.Sahip.Soyad,
+        VeterinerAdi = "Dr. " + r.Veteriner!.Ad + " " + r.Veteriner.Soyad,
+        KlinikAdi = r.Veteriner.Klinik!.Ad,
+        HizmetAdi = r.Hizmet!.Ad,
+        Baslangic = r.BaslangicZamani,
+        Bitis = r.BitisZamani,
+        Ucret = r.Ucret,
+        Durum = r.Durum,
+        Aciklama = r.Aciklama,
+        MuayeneNotuVar = r.MuayeneNotu != null
+    };
+
+    private async Task<RandevuDetayi?> DetayGetirAsync(IQueryable<Randevu> kaynak, int randevuId)
+    {
+        var detay = await kaynak
+            .AsNoTracking()
+            .Where(r => r.Id == randevuId)
+            .Select(r => new RandevuDetayi
             {
                 Id = r.Id,
+                EvcilHayvanId = r.EvcilHayvanId,
                 HayvanAdi = r.EvcilHayvan!.Ad,
+                HayvanTuru = r.EvcilHayvan.Tur,
+                HayvanIrki = r.EvcilHayvan.Irk,
+                HayvanDogumTarihi = r.EvcilHayvan.DogumTarihi,
+                HayvanKilo = r.EvcilHayvan.Kilo,
+                SahipAdi = r.EvcilHayvan.Sahip!.Ad + " " + r.EvcilHayvan.Sahip.Soyad,
+                SahipEposta = r.EvcilHayvan.Sahip.Email,
+                SahipTelefon = r.EvcilHayvan.Sahip.PhoneNumber,
                 VeterinerAdi = "Dr. " + r.Veteriner!.Ad + " " + r.Veteriner.Soyad,
                 KlinikAdi = r.Veteriner.Klinik!.Ad,
                 HizmetAdi = r.Hizmet!.Ad,
@@ -224,8 +352,37 @@ public class RandevuServisi : IRandevuServisi
                 Bitis = r.BitisZamani,
                 Ucret = r.Ucret,
                 Durum = r.Durum,
-                Aciklama = r.Aciklama
+                Aciklama = r.Aciklama,
+                MuayeneNotuVar = r.MuayeneNotu != null,
+                Teshis = r.MuayeneNotu != null ? r.MuayeneNotu.Teshis : null,
+                Tedavi = r.MuayeneNotu != null ? r.MuayeneNotu.Tedavi : null,
+                Notlar = r.MuayeneNotu != null ? r.MuayeneNotu.Notlar : null,
+                MuayeneZamani = r.MuayeneNotu != null ? (DateTime?)r.MuayeneNotu.OlusturulmaZamani : null
+            })
+            .FirstOrDefaultAsync();
+
+        if (detay is null)
+        {
+            return null;
+        }
+
+        detay.GecmisMuayeneler = await _db.MuayeneNotlari
+            .AsNoTracking()
+            .Where(m => m.Randevu!.EvcilHayvanId == detay.EvcilHayvanId && m.RandevuId != randevuId)
+            .OrderByDescending(m => m.Randevu!.BaslangicZamani)
+            .Select(m => new GecmisMuayene
+            {
+                Tarih = m.Randevu!.BaslangicZamani,
+                VeterinerAdi = "Dr. " + m.Randevu.Veteriner!.Ad + " " + m.Randevu.Veteriner.Soyad,
+                HizmetAdi = m.Randevu.Hizmet!.Ad,
+                Teshis = m.Teshis,
+                Tedavi = m.Tedavi
             })
             .ToListAsync();
+
+        return detay;
     }
+
+    private static string? BosIseNull(string? metin) =>
+        string.IsNullOrWhiteSpace(metin) ? null : metin.Trim();
 }

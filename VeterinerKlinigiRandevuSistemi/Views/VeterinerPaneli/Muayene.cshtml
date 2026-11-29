@@ -1,0 +1,96 @@
+@model MuayeneNotuFormViewModel
+@{
+    ViewData["Title"] = "Muayene - " + Model.Randevu.HayvanAdi;
+    var r = Model.Randevu;
+}
+
+<h1 class="h3 mb-3">Muayene: @r.HayvanAdi</h1>
+
+<partial name="_RandevuBilgisi" model="r" />
+
+@if (r.MuayeneYazilabilir)
+{
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            @(r.MuayeneNotuVar ? "Muayene Notunu Düzenle" : "Muayene Notu Yaz")
+        </div>
+        <div class="card-body">
+            <form asp-action="Muayene" asp-route-id="@r.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Teshis" class="form-label"></label>
+                    <textarea asp-for="Teshis" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Teshis" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Tedavi" class="form-label"></label>
+                    <textarea asp-for="Tedavi" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Tedavi" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Notlar" class="form-label"></label>
+                    <textarea asp-for="Notlar" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Notlar" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    @(r.MuayeneNotuVar ? "Güncelle" : "Kaydet ve Randevuyu Tamamla")
+                </button>
+                <a asp-action="Index" class="btn btn-link">Panele dön</a>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-secondary">
+        @if (r.Durum == RandevuDurumu.Onaylandi)
+        {
+            <text>Muayene notu randevu günü (@r.Baslangic.ToString("dd.MM.yyyy")) yazılabilir.</text>
+        }
+        else
+        {
+            <text>Bu randevu için muayene notu yazılamaz.</text>
+        }
+    </div>
+    <a asp-action="Index" class="btn btn-link px-0 mb-4">Panele dön</a>
+}
+
+<h2 class="h5">Hasta Geçmişi (@r.GecmisMuayeneler.Count)</h2>
+@if (!r.GecmisMuayeneler.Any())
+{
+    <p class="text-muted">@r.HayvanAdi için daha önce kaydedilmiş muayene yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Tarih</th>
+                    <th>Hizmet</th>
+                    <th>Veteriner</th>
+                    <th>Teşhis</th>
+                    <th>Tedavi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in r.GecmisMuayeneler)
+                {
+                    <tr>
+                        <td class="text-nowrap">@g.Tarih.ToString("dd.MM.yyyy")</td>
+                        <td>@g.HizmetAdi</td>
+                        <td>@g.VeterinerAdi</td>
+                        <td>@g.Teshis</td>
+                        <td>@(g.Tedavi ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

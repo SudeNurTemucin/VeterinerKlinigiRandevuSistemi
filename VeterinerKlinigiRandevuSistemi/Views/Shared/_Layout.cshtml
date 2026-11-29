@@ -38,6 +38,14 @@
                             </li>
                         }
 
+                        @* Veterinerler kendi randevu panellerini görür *@
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="VeterinerPaneli" asp-action="Index">Randevu Panelim</a>
+                            </li>
+                        }
+
                         @* Sadece Admin rolüne sahip kullanıcılar için Admin Paneli linkini göster *@
                         @if (User.IsInRole(Roller.Admin))
                         {

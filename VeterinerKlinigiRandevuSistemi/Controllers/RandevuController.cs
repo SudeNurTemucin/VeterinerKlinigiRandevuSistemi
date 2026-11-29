@@ -34,6 +34,16 @@ public class RandevuController : Controller
         return View(randevular);
     }
 
+    public async Task<IActionResult> Detay(int id)
+    {
+        var detay = await _randevuServisi.KullanicininRandevuDetayiAsync(KullaniciId, id);
+        if (detay is null)
+        {
+            return NotFound();
+        }
+        return View(detay);
+    }
+
     //Randevu alma sayfası
     public async Task<IActionResult> Al(int? evcilHayvanId)
     {
@@ -90,9 +100,6 @@ public class RandevuController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    //JQuery AJAX çağrıları için JSON döndüren metodlar
-
-    //Sadece en az bir veterinerin verdiği hizmetler
     [HttpGet]
     public async Task<IActionResult> Hizmetler(int klinikId)
     {
@@ -106,7 +113,6 @@ public class RandevuController : Controller
         return Json(hizmetler.Select(h => new { h.Id, h.Ad, h.SureDakika, UcretMetni = h.Ucret.ToString("C") }));
     }
 
-    //Randevu alırken seçilen hizmeti veren veterinerler
     [HttpGet]
     public async Task<IActionResult> Veterinerler(int hizmetId)
     {
@@ -120,7 +126,6 @@ public class RandevuController : Controller
         return Json(veterinerler.Select(v => new { v.Id, Ad = $"Dr. {v.Ad} {v.Soyad}" }));
     }
 
-    //Randevu alırken seçilen veterinerin, seçilen hizmet için, seçilen gündeki boş saatleri
     [HttpGet]
     public async Task<IActionResult> MusaitSaatler(int veterinerId, int hizmetId, DateOnly tarih)
     {

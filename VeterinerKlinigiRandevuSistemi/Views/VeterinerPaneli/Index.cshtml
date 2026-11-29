@@ -1,0 +1,85 @@
+@using VeterinerKlinigiRandevuSistemi.Services
+@model List<RandevuOzeti>
+@{
+    ViewData["Title"] = "Randevu Panelim";
+    var simdi = DateTime.Now;
+    var bugun = DateTime.Today;
+
+    var onayBekleyenler = Model.Where(r => r.Onaylanabilir).ToList();
+    var onaylilar = Model.Where(r => r.Durum == RandevuDurumu.Onaylandi).ToList();
+    var sonuclananlar = Model
+        .Where(r => !r.Onaylanabilir && r.Durum != RandevuDurumu.Onaylandi)
+        .OrderByDescending(r => r.Baslangic)
+        .ToList();
+
+    var bugunkuSayi = Model.Count(r => r.Aktif && r.Baslangic.Date == bugun);
+    var muayeneBekleyenSayi = onaylilar.Count(r => r.Baslangic.Date <= bugun);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+    <div>
+        <h1 class="h3 mb-0">Randevu Panelim</h1>
+        <div class="text-muted">@ViewBag.VeterinerAdi &middot; @ViewBag.KlinikAdi</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small">Onay bekleyen</div>
+                <div class="fs-3 fw-semibold">@onayBekleyenler.Count</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-info h-100">
+            <div class="card-body">
+                <div class="text-muted small">Bugünkü randevular</div>
+                <div class="fs-3 fw-semibold">@bugunkuSayi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-primary h-100">
+            <div class="card-body">
+                <div class="text-muted small">Muayene notu bekleyen</div>
+                <div class="fs-3 fw-semibold">@muayeneBekleyenSayi</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz size ait bir randevu yok.</div>
+}
+
+@if (onayBekleyenler.Any())
+{
+    <h2 class="h5 mt-4">Onay Bekleyenler (@onayBekleyenler.Count)</h2>
+    <partial name="_RandevuTablosu" model="onayBekleyenler" />
+}
+
+@if (onaylilar.Any())
+{
+    <h2 class="h5 mt-4">Onaylı Randevular (@onaylilar.Count)</h2>
+    <partial name="_RandevuTablosu" model="onaylilar" />
+}
+
+@if (sonuclananlar.Any())
+{
+    <h2 class="h5 mt-4">Geçmiş ve Sonuçlananlar (@sonuclananlar.Count)</h2>
+    <partial name="_RandevuTablosu" model="sonuclananlar" />
+}
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Reddetmek geri alınamaz: kullanıcıdan onay istenir.
+            $('.randevu-reddet-formu').on('submit', function () {
+                return confirm('Bu randevu reddedilsin mi? Bu işlem geri alınamaz.');
+            });
+        });
+    </script>
+}

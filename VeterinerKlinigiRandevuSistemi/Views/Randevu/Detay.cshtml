@@ -1,0 +1,37 @@
+@using VeterinerKlinigiRandevuSistemi.Services
+@model RandevuDetayi
+@{
+    ViewData["Title"] = "Randevu Ayrıntısı";
+}
+
+<h1 class="h3 mb-3">Randevu Ayrıntısı</h1>
+
+<partial name="_RandevuBilgisi" model="Model" />
+
+@if (Model.MuayeneNotuVar)
+{
+    <div class="card border-primary mb-4">
+        <div class="card-header fw-semibold">Muayene Notu</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Teşhis</dt>
+                <dd class="col-sm-9">@Model.Teshis</dd>
+                <dt class="col-sm-3">Tedavi / Reçete</dt>
+                <dd class="col-sm-9">@(Model.Tedavi ?? "-")</dd>
+                <dt class="col-sm-3">Öneriler</dt>
+                <dd class="col-sm-9">@(Model.Notlar ?? "-")</dd>
+            </dl>
+        </div>
+        <div class="card-footer text-muted small">Kaydedilme: @Model.MuayeneZamani?.ToString("dd.MM.yyyy HH:mm")</div>
+    </div>
+}
+else if (Model.Durum == RandevuDurumu.Bekliyor)
+{
+    <div class="alert alert-warning">Randevunuz veteriner onayı bekliyor.</div>
+}
+else if (Model.Durum == RandevuDurumu.Onaylandi)
+{
+    <div class="alert alert-success">Randevunuz onaylandı. Muayeneden sonra veterinerin notları burada görünecek.</div>
+}
+
+<a asp-action="Index" class="btn btn-link px-0">Randevularıma dön</a>

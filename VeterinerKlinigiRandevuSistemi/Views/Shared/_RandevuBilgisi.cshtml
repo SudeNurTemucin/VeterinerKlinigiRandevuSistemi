@@ -1,0 +1,53 @@
+@using VeterinerKlinigiRandevuSistemi.Services
+@using VeterinerKlinigiRandevuSistemi.Yardimcilar
+@model RandevuDetayi
+@* Randevu ayrıntı kartı. Hem üye hem veteriner kullanır. *@
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">@Model.Baslangic.ToString("d MMMM yyyy dddd, HH:mm") - @Model.Bitis.ToString("HH:mm")</span>
+        <span class="badge @DurumYardimcisi.RozetSinifi(Model.Durum)">@DurumYardimcisi.Metin(Model.Durum)</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h2 class="h6 text-muted">Hasta</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Adı</dt>
+                    <dd class="col-7">@Model.HayvanAdi</dd>
+                    <dt class="col-5">Tür / Irk</dt>
+                    <dd class="col-7">@Model.HayvanTuru / @(Model.HayvanIrki ?? "-")</dd>
+                    <dt class="col-5">Yaş</dt>
+                    <dd class="col-7">@YasYardimcisi.YasMetni(Model.HayvanDogumTarihi)</dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@Model.HayvanKilo.ToString("0.##") kg</dd>
+                </dl>
+            </div>
+            <div class="col-md-6">
+                <h2 class="h6 text-muted">Randevu</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Hizmet</dt>
+                    <dd class="col-7">@Model.HizmetAdi</dd>
+                    <dt class="col-5">Veteriner</dt>
+                    <dd class="col-7">@Model.VeterinerAdi<br /><span class="text-muted small">@Model.KlinikAdi</span></dd>
+                    <dt class="col-5">Ücret</dt>
+                    <dd class="col-7">@Model.Ucret.ToString("C")</dd>
+                    @if (User.IsInRole(Roller.Veteriner))
+                    {
+                        @* Sahibin iletişim bilgisi sadece hekime görünür *@
+                        <dt class="col-5">Sahibi</dt>
+                        <dd class="col-7">
+                            @Model.SahipAdi<br />
+                            <span class="text-muted small">@Model.SahipEposta @(Model.SahipTelefon is null ? "" : " · " + Model.SahipTelefon)</span>
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Aciklama))
+        {
+            <hr />
+            <div><span class="text-muted">Sahip notu:</span> @Model.Aciklama</div>
+        }
+    </div>
+</div>
