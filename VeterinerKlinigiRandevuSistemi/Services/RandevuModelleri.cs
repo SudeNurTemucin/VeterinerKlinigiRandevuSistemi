@@ -10,19 +10,31 @@ public record RandevuTalebi(
     string? Aciklama);
 
 public record MuayeneNotuTalebi(string Teshis, string? Tedavi, string? Notlar);
-public record RandevuSonucu(bool Basarili, string Mesaj, int? RandevuId = null)
+
+// Hatanın türü. MVC sadece mesajı gösterir; API bu türü doğru HTTP koduna çevirir.
+public enum SonucHataTuru
 {
-    public static RandevuSonucu Tamam(string mesaj, int? randevuId = null) => new(true, mesaj, randevuId);
-    public static RandevuSonucu Hata(string mesaj) => new(false, mesaj);
+    Yok,          // Başarılı
+    Gecersiz,     // 400 Bad Request: istek kurala uymuyor 
+    Bulunamadi,   // 404 Not Found: kayıt yok ya da kullanıcıya ait değil
+    Cakisma       // 409 Conflict: kaydın şu anki durumu buna izin vermiyor 
 }
 
-//Randevu listesi için özet model
+public record RandevuSonucu(bool Basarili, string Mesaj, int? RandevuId = null, SonucHataTuru HataTuru = SonucHataTuru.Yok)
+{
+    public static RandevuSonucu Tamam(string mesaj, int? randevuId = null) => new(true, mesaj, randevuId);
+    public static RandevuSonucu Hata(string mesaj) => new(false, mesaj, null, SonucHataTuru.Gecersiz);
+    public static RandevuSonucu Bulunamadi(string mesaj) => new(false, mesaj, null, SonucHataTuru.Bulunamadi);
+    public static RandevuSonucu Cakisma(string mesaj) => new(false, mesaj, null, SonucHataTuru.Cakisma);
+}
+
+//Randevu listesi için özet modeli. MVC ve API aynı modeli kullanır.
 public class RandevuOzeti
 {
     public int Id { get; set; }
     public string HayvanAdi { get; set; } = string.Empty;
-    public string HayvanTuru { get; set; } = string.Empty;
-    public string SahipAdi { get; set; } = string.Empty;
+    public string HayvanTuru { get; set; } = string.Empty;   
+    public string SahipAdi { get; set; } = string.Empty;     
     public string VeterinerAdi { get; set; } = string.Empty;
     public string KlinikAdi { get; set; } = string.Empty;
     public string HizmetAdi { get; set; } = string.Empty;
@@ -31,16 +43,16 @@ public class RandevuOzeti
     public decimal Ucret { get; set; }
     public RandevuDurumu Durum { get; set; }
     public string? Aciklama { get; set; }
-    public bool MuayeneNotuVar { get; set; }              
+    public bool MuayeneNotuVar { get; set; }                
+
+    // Bekleyen veya onaylı randevu = "aktif" randevu 
     public bool Aktif => Durum == RandevuDurumu.Bekliyor || Durum == RandevuDurumu.Onaylandi;
 
     // İptal butonu sadece bekleyen/onaylı ve henüz başlamamış randevularda görünür
     public bool IptalEdilebilir => Aktif && Baslangic > DateTime.Now;
 
-    //Onay/Red sadece bekleyen ve henüz başlamamış randevularda
+    // Onay/Red sadece bekleyen ve henüz başlamamış randevularda
     public bool Onaylanabilir => Durum == RandevuDurumu.Bekliyor && Baslangic > DateTime.Now;
-
-    //Muayene notu, onaylı randevunun günü geldiyse yazılır; tamamlananın notu düzenlenebilir
     public bool MuayeneYazilabilir =>
         (Durum == RandevuDurumu.Onaylandi && Baslangic.Date <= DateTime.Today)
         || Durum == RandevuDurumu.Tamamlandi;
@@ -55,10 +67,13 @@ public class RandevuDetayi : RandevuOzeti
     public string? SahipEposta { get; set; }
     public string? SahipTelefon { get; set; }
 
+    // Muayene notu
     public string? Teshis { get; set; }
     public string? Tedavi { get; set; }
     public string? Notlar { get; set; }
     public DateTime? MuayeneZamani { get; set; }
+
+    // Aynı hayvanın önceki muayeneleri (hasta geçmişi)
     public List<GecmisMuayene> GecmisMuayeneler { get; set; } = new();
 }
 

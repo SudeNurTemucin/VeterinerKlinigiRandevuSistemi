@@ -1,0 +1,27 @@
+@adres = https://localhost:7249
+
+### Klinik listesi (herkese açık) -> 200
+GET {{adres}}/api/klinikler
+
+### Arama ile filtreleme -> 200
+GET {{adres}}/api/klinikler?ara=pati
+
+### Tek klinik, hizmetleri ve veterinerleriyle -> 200
+GET {{adres}}/api/klinikler/2
+
+### Olmayan klinik -> 404
+GET {{adres}}/api/klinikler/9999
+
+### Giriş yapmadan korumalı uç -> 401 
+GET {{adres}}/api/randevular
+
+### Giriş yapmadan hayvan ekleme -> 401
+POST {{adres}}/api/evcil-hayvanlar
+Content-Type: application/json
+
+{
+  "ad": "Deneme",
+  "tur": "Kedi",
+  "dogumTarihi": "2024-05-01",
+  "kilo": 3.5
+}

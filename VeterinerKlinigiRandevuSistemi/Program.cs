@@ -38,8 +38,7 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>  //Identity
 .AddEntityFrameworkStores<UygulamaDbContext>()
 .AddDefaultTokenProviders();
 
-//Randevu iş kuralları servisi
-//Scoped: her HTTP isteği için bir tane oluşturulur, DbContext ile aynı ömür.
+//Randevu iş kuralları servisi (MVC, API ve MCP aynı servisi kullanacak)
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 builder.Services.ConfigureApplicationCookie(options => 
@@ -47,6 +46,28 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Hesap/Giris";
     options.LogoutPath = "/Hesap/Cikis";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+
+    //AAPI istekleri giriş sayfasına yönlendirilmez, doğru HTTP kodu alır.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized; //Giriş yapılmamış
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;    //Giriş var ama rol yetmiyor
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 var app = builder.Build();
@@ -65,11 +86,12 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 
+//Kullanıcı fotoğrafları proje klasörünün dışında.
 Directory.CreateDirectory(YuklemeAyarlari.Klasor);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(YuklemeAyarlari.Klasor),
-    RequestPath = YuklemeAyarlari.UrlOnEki   
+    RequestPath = YuklemeAyarlari.UrlOnEki  
 });
 
 var turkce = new CultureInfo("tr-TR");
