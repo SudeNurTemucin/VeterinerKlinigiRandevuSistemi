@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Scalar.AspNetCore;
 using VeterinerKlinigiRandevuSistemi.Data;
 using VeterinerKlinigiRandevuSistemi.Models;
 using VeterinerKlinigiRandevuSistemi.Services;
@@ -38,8 +39,15 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>  //Identity
 .AddEntityFrameworkStores<UygulamaDbContext>()
 .AddDefaultTokenProviders();
 
-//Randevu iş kuralları servisi (MVC, API ve MCP aynı servisi kullanacak)
+//Randevu iş kuralları servisi
+//Her HTTP isteği için bir tane oluşturulur, DbContext ile aynı ömür.
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+
+//Rapor servisi
+builder.Services.AddScoped<IRaporServisi, RaporServisi>();
+
+//OpenAPI dokümanı. /api altındaki controller'ları tarayıp JSON bir "API sözleşmesi" üretir.
+builder.Services.AddOpenApi();
 
 builder.Services.ConfigureApplicationCookie(options => 
 {
@@ -47,7 +55,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Hesap/Cikis";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
 
-    //AAPI istekleri giriş sayfasına yönlendirilmez, doğru HTTP kodu alır.
+    //API istekleri giriş sayfasına yönlendirilmez, doğru HTTP kodu alır.
     options.Events.OnRedirectToLogin = context =>
     {
         if (context.Request.Path.StartsWithSegments("/api"))
@@ -91,7 +99,7 @@ Directory.CreateDirectory(YuklemeAyarlari.Klasor);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(YuklemeAyarlari.Klasor),
-    RequestPath = YuklemeAyarlari.UrlOnEki  
+    RequestPath = YuklemeAyarlari.UrlOnEki
 });
 
 var turkce = new CultureInfo("tr-TR");
@@ -104,8 +112,15 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 app.UseAuthentication(); //"Sen kimsin?"
-app.UseAuthorization();  //"Buna yetkin var mı?"
+app.UseAuthorization();  //"Buna yetkin var mı?
 app.MapStaticAssets();
+
+//API dokümanı sadece geliştirme ortamında açık.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 
 app.MapControllerRoute(  //Admin Area
     name: "areas",

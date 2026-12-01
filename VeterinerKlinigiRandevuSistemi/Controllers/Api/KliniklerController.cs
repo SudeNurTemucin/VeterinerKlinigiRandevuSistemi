@@ -6,7 +6,7 @@ using VeterinerKlinigiRandevuSistemi.Dtos;
 
 namespace VeterinerKlinigiRandevuSistemi.Controllers.Api;
 
-// Klinik bilgisi herkese açık. Sadece okumavar; ekleme/düzenleme Admin panelindedir.
+// Klinik bilgisi herkese açık. Sadece okuma vardır; ekleme/düzenleme Admin panelindedir.
 [Route("api/klinikler")]
 [AllowAnonymous]
 public class KliniklerController : ApiTemelController
