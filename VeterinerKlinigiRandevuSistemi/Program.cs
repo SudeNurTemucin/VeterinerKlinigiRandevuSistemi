@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using VeterinerKlinigiRandevuSistemi.Data;
+using VeterinerKlinigiRandevuSistemi.Mcp;
 using VeterinerKlinigiRandevuSistemi.Models;
 using VeterinerKlinigiRandevuSistemi.Services;
 using VeterinerKlinigiRandevuSistemi.Yardimcilar;
@@ -39,8 +40,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>  //Identity
 .AddEntityFrameworkStores<UygulamaDbContext>()
 .AddDefaultTokenProviders();
 
-//Randevu iş kuralları servisi
-//Her HTTP isteği için bir tane oluşturulur, DbContext ile aynı ömür.
+//Randevu iş kuralları servisi MVC, API ve MCP aynı servisi kullanır.
+//Scoped: her HTTP isteği için bir tane oluşturulur, DbContext ile aynı ömür.
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 //Rapor servisi
@@ -48,6 +49,12 @@ builder.Services.AddScoped<IRaporServisi, RaporServisi>();
 
 //OpenAPI dokümanı. /api altındaki controller'ları tarayıp JSON bir "API sözleşmesi" üretir.
 builder.Services.AddOpenApi();
+
+//MCP sunucusu. Yapay zekâ asistanları /mcp adresinden araçlarımızı çağırabilir.
+builder.Services.AddHttpContextAccessor();   //Araçların beni kim çağırdı? sorusunu cevaplaması için
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VeterinerMcpAraclari>();
 
 builder.Services.ConfigureApplicationCookie(options => 
 {
@@ -95,11 +102,12 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 //Kullanıcı fotoğrafları proje klasörünün dışında.
+//MapStaticAssets sadece derleme anındaki dosyaları sunar; sonradan yüklenenler için UseStaticFiles gerekir.
 Directory.CreateDirectory(YuklemeAyarlari.Klasor);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(YuklemeAyarlari.Klasor),
-    RequestPath = YuklemeAyarlari.UrlOnEki
+    RequestPath = YuklemeAyarlari.UrlOnEki   // "/yuklemeler"
 });
 
 var turkce = new CultureInfo("tr-TR");
@@ -112,15 +120,20 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 app.UseAuthentication(); //"Sen kimsin?"
-app.UseAuthorization();  //"Buna yetkin var mı?
+app.UseAuthorization();  //"Buna yetkin var mı?"
 app.MapStaticAssets();
 
 //API dokümanı sadece geliştirme ortamında açık.
+//  /openapi/v1.json -> makinenin okuyacağı sözleşme
+//  /scalar          -> insanın okuyacağı, deneme yapılabilen arayüz
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+//MCP uç noktası. Yapay zekâ asistanları /mcp adresinden araçlarımızı çağırabilir.
+app.MapMcp("/mcp");
 
 app.MapControllerRoute(  //Admin Area
     name: "areas",
