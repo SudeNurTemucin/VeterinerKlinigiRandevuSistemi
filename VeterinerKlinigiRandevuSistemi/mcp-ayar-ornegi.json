@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "veteriner-klinigi": {
+      "type": "http",
+      "url": "https://localhost:7249/mcp",
+      "headers": {
+        "Authorization": "Bearer BURAYA_MCP_ANAHTARINIZ"
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "MCP Erişim Anahtarım";
+    var olusturmaZamani = ViewBag.OlusturmaZamani as string;
+    var yeniAnahtar = ViewBag.YeniAnahtar as string;
+}
+
+<h1 class="h3 mb-3">MCP Erişim Anahtarım</h1>
+<p class="text-muted">
+    Bu anahtarla bir yapay zekâ asistanını (Claude, Copilot vb.) hesabınıza bağlayabilirsiniz.
+    Asistan sizin adınıza klinikleri listeleyebilir, boş saatlere bakabilir ve (üyeyseniz) randevu oluşturabilir.
+</p>
+
+@if (yeniAnahtar is not null)
+{
+    <div class="alert alert-warning">
+        <div class="fw-semibold mb-2">Yeni anahtarınız (sadece şimdi gösteriliyor, bir yere kaydedin):</div>
+        <div class="input-group">
+            <input id="mcpAnahtari" type="text" class="form-control font-monospace" value="@yeniAnahtar" readonly />
+            <button id="kopyalaButonu" type="button" class="btn btn-outline-dark">Kopyala</button>
+        </div>
+        <div class="small mt-2">Bu sayfadan ayrılınca anahtar bir daha gösterilemez; çünkü sistemde sadece özeti (hash) saklanıyor.</div>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        @if (olusturmaZamani is null)
+        {
+            <p class="mb-3">Henüz bir MCP anahtarınız yok.</p>
+            <form asp-action="Olustur" method="post" class="d-inline">
+                <button type="submit" class="btn btn-primary">Anahtar Oluştur</button>
+            </form>
+        }
+        else
+        {
+            <p class="mb-3">Etkin bir anahtarınız var. Oluşturulma: <strong>@olusturmaZamani</strong></p>
+            <form asp-action="Olustur" method="post" class="d-inline mcp-onay-formu" data-mesaj="Yeni anahtar oluşturulursa eski anahtar çalışmaz hale gelir. Devam edilsin mi?">
+                <button type="submit" class="btn btn-outline-primary">Yeni Anahtar Oluştur</button>
+            </form>
+            <form asp-action="Iptal" method="post" class="d-inline mcp-onay-formu" data-mesaj="Anahtar iptal edilsin mi? Bağlı asistanlar erişimini kaybeder.">
+                <button type="submit" class="btn btn-outline-danger">İptal Et</button>
+            </form>
+        }
+    </div>
+</div>
+
+<h2 class="h5">Asistana nasıl bağlanır?</h2>
+<p>MCP sunucu adresi: <code>@ViewBag.McpAdresi</code></p>
+<p>Her isteğe şu başlık eklenmelidir: <code>Authorization: Bearer &lt;anahtarınız&gt;</code></p>
+<p class="text-muted small">
+    Anahtarı asla kod deposuna (GitHub) koymayın. Asistan ayar dosyası (.mcp.json) .gitignore içinde olmalıdır.
+</p>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('.mcp-onay-formu').on('submit', function () {
+                return confirm($(this).data('mesaj'));
+            });
+
+            $('#kopyalaButonu').on('click', function () {
+                navigator.clipboard.writeText($('#mcpAnahtari').val());
+                $(this).text('Kopyalandı ✓');
+            });
+        });
+    </script>
+}

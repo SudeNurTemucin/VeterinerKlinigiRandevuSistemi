@@ -484,6 +484,5 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
-# Kullanıcıların yüklediği fotoğraflar repoya girmesin
-
+.mcp.json
 

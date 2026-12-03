@@ -38,11 +38,19 @@
                             </li>
                         }
 
-                        @* Veterinerler kendi randevu panellerini görür *@
+                        @*Veterinerler kendi randevu panellerini görür *@
                         @if (User.IsInRole(Roller.Veteriner))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="VeterinerPaneli" asp-action="Index">Randevu Panelim</a>
+                            </li>
+                        }
+
+                        @*Giriş yapmış herkes kendi MCP anahtarını yönetebilir *@
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="McpAnahtari" asp-action="Index">MCP Anahtarım</a>
                             </li>
                         }
 

@@ -9,6 +9,8 @@ using VeterinerKlinigiRandevuSistemi.Mcp;
 using VeterinerKlinigiRandevuSistemi.Models;
 using VeterinerKlinigiRandevuSistemi.Services;
 using VeterinerKlinigiRandevuSistemi.Yardimcilar;
+using Microsoft.AspNetCore.Authentication;
+using VeterinerKlinigiRandevuSistemi.Guvenlik;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,6 +57,15 @@ builder.Services.AddHttpContextAccessor();   //Araçların beni kim çağırdı?
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<VeterinerMcpAraclari>();
+//MCP için ikinci kimlik doğrulama şeması: "Authorization: Bearer <anahtar>" başlığı.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtariDogrulayici>(McpAnahtariDogrulayici.SemaAdi, null);
+
+//MCP politikası: kimlik sadece MCP anahtarından gelir ve giriş zorunlu.
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("McpPolitikasi", politika => politika
+        .AddAuthenticationSchemes(McpAnahtariDogrulayici.SemaAdi)
+        .RequireAuthenticatedUser());
 
 builder.Services.ConfigureApplicationCookie(options => 
 {
@@ -132,8 +143,8 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-//MCP uç noktası. Yapay zekâ asistanları /mcp adresinden araçlarımızı çağırabilir.
-app.MapMcp("/mcp");
+app.MapMcp("/mcp")
+.RequireAuthorization("McpPolitikasi");   //Anahtarsız istek -> 401
 
 app.MapControllerRoute(  //Admin Area
     name: "areas",
