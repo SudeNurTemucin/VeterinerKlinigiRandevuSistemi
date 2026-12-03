@@ -1,6 +1,21 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Gizlilik";
 }
-<h1>@ViewData["Title"]</h1>
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<p>Bu sistem, randevu hizmeti verebilmek için yalnızca gerekli bilgileri saklar ve bu bilgileri üçüncü kişilerle paylaşmaz.</p>
+
+<h2 class="h5 mt-4">Hangi bilgileri saklıyoruz?</h2>
+<ul>
+    <li>Ad, soyad, e-posta ve telefon bilgileriniz</li>
+    <li>Evcil hayvanlarınızın bilgileri, fotoğrafları ve aşı kayıtları</li>
+    <li>Randevularınız ve veterinerin girdiği muayene notları</li>
+</ul>
+
+<h2 class="h5 mt-4">Bilgilerinizi nasıl koruyoruz?</h2>
+<ul>
+    <li>Parolanız açık metin olarak değil, geri döndürülemeyen bir özet (hash) olarak saklanır.</li>
+    <li>MCP anahtarınız yalnızca oluşturulduğu anda bir kez gösterilir; veritabanında SHA-256 özeti tutulur.</li>
+    <li>Her kullanıcı yalnızca kendi kayıtlarını görebilir. Başka birinin kaydına adresteki numarayı değiştirerek erişilemez.</li>
+    <li>Veterinerler yalnızca kendilerine alınan randevuları ve o hayvanın muayene geçmişini görür.</li>
+</ul>

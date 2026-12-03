@@ -1,20 +1,20 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using VeterinerKlinigiRandevuSistemi.Data;
+using VeterinerKlinigiRandevuSistemi.Guvenlik;
 using VeterinerKlinigiRandevuSistemi.Mcp;
 using VeterinerKlinigiRandevuSistemi.Models;
 using VeterinerKlinigiRandevuSistemi.Services;
 using VeterinerKlinigiRandevuSistemi.Yardimcilar;
-using Microsoft.AspNetCore.Authentication;
-using VeterinerKlinigiRandevuSistemi.Guvenlik;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews(options => 
+builder.Services.AddControllersWithViews(options =>
 {
     // Model binding hata mesajlarını Türkçeleştir.
     var mesajlar = options.ModelBindingMessageProvider;
@@ -40,7 +40,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>  //Identity
     options.SignIn.RequireConfirmedAccount = false;
 })
 .AddEntityFrameworkStores<UygulamaDbContext>()
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+.AddErrorDescriber<TurkceIdentityHatalari>();   //Kayıt/giriş hata mesajları Türkçe
 
 //Randevu iş kuralları servisi MVC, API ve MCP aynı servisi kullanır.
 //Scoped: her HTTP isteği için bir tane oluşturulur, DbContext ile aynı ömür.
@@ -57,17 +58,19 @@ builder.Services.AddHttpContextAccessor();   //Araçların beni kim çağırdı?
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<VeterinerMcpAraclari>();
+
 //MCP için ikinci kimlik doğrulama şeması: "Authorization: Bearer <anahtar>" başlığı.
+//Varsayılan şema hâlâ çerez; bu şema sadece açıkça istendiği yerde (/mcp) kullanılır.
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, McpAnahtariDogrulayici>(McpAnahtariDogrulayici.SemaAdi, null);
 
-//MCP politikası: kimlik sadece MCP anahtarından gelir ve giriş zorunlu.
+//MCP politikası: kimlik sadece MCP anahtarından gelir (ve giriş zorunlu.
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("McpPolitikasi", politika => politika
         .AddAuthenticationSchemes(McpAnahtariDogrulayici.SemaAdi)
         .RequireAuthenticatedUser());
 
-builder.Services.ConfigureApplicationCookie(options => 
+builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Hesap/Giris";
     options.LogoutPath = "/Hesap/Cikis";
@@ -99,7 +102,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 var app = builder.Build();
 
 //Başlangıç verisi migration + roller + admin
-using (var scope = app.Services.CreateScope())           
+using (var scope = app.Services.CreateScope())
 {
     await BaslangicVerisi.YukleAsync(scope.ServiceProvider);
 }
@@ -111,6 +114,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseHttpsRedirection();
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api")
+            && !context.Request.Path.StartsWithSegments("/mcp"),
+    dal => dal.UseStatusCodePagesWithReExecute("/Home/Durum", "?kod={0}"));
 
 //Kullanıcı fotoğrafları proje klasörünün dışında.
 //MapStaticAssets sadece derleme anındaki dosyaları sunar; sonradan yüklenenler için UseStaticFiles gerekir.
@@ -143,15 +150,16 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+//MCP uç noktası. Yapay zekâ asistanları /mcp adresinden araçlarımızı çağırabilir.
 app.MapMcp("/mcp")
-.RequireAuthorization("McpPolitikasi");   //Anahtarsız istek -> 401
+    .RequireAuthorization("McpPolitikasi");   //Anahtarsız istek -> 401
 
 app.MapControllerRoute(  //Admin Area
     name: "areas",
     pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-app.MapControllerRoute(                                     
+app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();

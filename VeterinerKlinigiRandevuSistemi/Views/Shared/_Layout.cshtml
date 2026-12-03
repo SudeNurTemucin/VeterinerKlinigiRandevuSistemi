@@ -1,9 +1,19 @@
+@{
+    //Açık olan sayfanın menüde vurgulanması
+    var mevcutController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var mevcutArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+
+    //Verilen controller'lardan biri açıksa "active" sınıfını döndürür (Admin area'sı hariç)
+    string Aktif(params string[] controllerlar) =>
+        mevcutArea == "" && controllerlar.Contains(mevcutController, StringComparer.OrdinalIgnoreCase)
+            ? "active fw-semibold" : "";
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinerKlinigiRandevuSistemi</title>
+    <title>@ViewData["Title"] - Veteriner Kliniği</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -13,28 +23,26 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VeterinerKlinigiRandevuSistemi</a>
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">🐾 Veteriner Kliniği</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                        aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    @* text-dark kaldırıldı: Bootstrap'in kendi renkleri sayesinde "active" bağlantı daha koyu görünür *@
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link @Aktif("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
 
                         @*Üyeler kendi hayvanlarını görür *@
                         @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
+                                <a class="nav-link @Aktif("EvcilHayvan", "AsiKaydi")" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                                <a class="nav-link @Aktif("Randevu")" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
                             </li>
                         }
 
@@ -42,7 +50,7 @@
                         @if (User.IsInRole(Roller.Veteriner))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="VeterinerPaneli" asp-action="Index">Randevu Panelim</a>
+                                <a class="nav-link @Aktif("VeterinerPaneli")" asp-area="" asp-controller="VeterinerPaneli" asp-action="Index">Randevu Panelim</a>
                             </li>
                         }
 
@@ -50,7 +58,7 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="McpAnahtari" asp-action="Index">MCP Anahtarım</a>
+                                <a class="nav-link @Aktif("McpAnahtari")" asp-area="" asp-controller="McpAnahtari" asp-action="Index">MCP Anahtarım</a>
                             </li>
                         }
 
@@ -58,7 +66,7 @@
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-danger fw-semibold" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
+                                <a class="nav-link text-danger fw-semibold @(mevcutArea == "Admin" ? "active text-decoration-underline" : "")" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
                             </li>
                         }
 
@@ -70,12 +78,12 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
-            @* Başarı mesajını göster *@
+            @* Başarı mesajını göster (site.js 5 saniye sonra otomatik kapatır) *@
             @if (TempData["Basari"] is string basari)
             {
-                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                <div class="alert alert-success alert-dismissible fade show mt-3 otomatik-kapan" role="alert">
                     @basari
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             }
 
@@ -84,7 +92,7 @@
             {
                 <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
                     @hata
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             }
 
@@ -94,7 +102,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - VeterinerKlinigiRandevuSistemi - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - Veteriner Kliniği Randevu Sistemi - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
