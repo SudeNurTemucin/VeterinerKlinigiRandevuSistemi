@@ -1,0 +1,109 @@
+:root {
+    --vk-turkuaz: #0b7a75;
+    --vk-turkuaz-koyu: #08605c;
+    --vk-mercan: #f4845f;   
+    --vk-nane: #e3f4f1;
+
+    --bs-primary: #0b7a75;
+    --bs-primary-rgb: 11, 122, 117;
+    --bs-link-color: #0b7a75;
+    --bs-link-color-rgb: 11, 122, 117;
+    --bs-body-font-family: 'Rubik', sans-serif;   
+}
+
+/*Butonlar  */
+.btn {
+    border-radius: 10px;
+}
+
+.btn-primary,
+.btn-success {
+    --bs-btn-bg: var(--vk-turkuaz);
+    --bs-btn-border-color: var(--vk-turkuaz);
+    --bs-btn-hover-bg: var(--vk-turkuaz-koyu);
+    --bs-btn-hover-border-color: var(--vk-turkuaz-koyu);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--vk-turkuaz);
+    --bs-btn-border-color: var(--vk-turkuaz);
+    --bs-btn-hover-bg: var(--vk-turkuaz);
+    --bs-btn-hover-border-color: var(--vk-turkuaz);
+}
+
+/*Randevu Al butonu */
+.btn-mercan {
+    background-color: var(--vk-mercan);
+    color: white;
+}
+
+.btn-mercan:hover {
+    background-color: #e06a43;
+    color: white;
+}
+
+/*Menü */
+.navbar-brand {
+    font-weight: 700;
+    color: var(--vk-turkuaz) !important;
+}
+
+/* Logo yazısının ikinci kelimesi  mercan renginde */
+.vk-marka-vurgu {
+    color: var(--vk-mercan);
+}
+
+
+.navbar .nav-link.active {
+    color: var(--vk-turkuaz) !important;
+    border-bottom: 3px solid var(--vk-mercan);
+}
+
+/* turkuaz bant  */
+.vk-bant {
+    background-color: var(--vk-turkuaz);
+    color: white;
+    margin-top: -1rem;   
+}
+
+/* randevu fişi */
+.vk-fis {
+    background-color: white;
+    color: #212529;
+    border-radius: 16px;
+    padding: 1.5rem;
+    transform: rotate(2deg);                        
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.vk-fis-saat {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--vk-turkuaz);
+}
+
+/* Fişin alt kısmı kesik çizgiyle ayrılır */
+.vk-fis-alt {
+    border-top: 2px dashed #dee2e6;
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+/*klinik kartları*/
+.vk-klinik-baslik {
+    background-color: var(--vk-nane);
+}
+
+/* Veterinerin baş harfleri*/
+.vk-bas-harf {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    border-radius: 50%;
+    background-color: var(--vk-mercan);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+}

@@ -3,7 +3,7 @@
     var mevcutController = ViewContext.RouteData.Values["controller"]?.ToString();
     var mevcutArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
 
-    //Verilen controller'lardan biri açıksa "active" sınıfını döndürür (Admin area'sı hariç)
+    //Verilen controller'lardan biri açıksa "active" sınıfını döndürür
     string Aktif(params string[] controllerlar) =>
         mevcutArea == "" && controllerlar.Contains(mevcutController, StringComparer.OrdinalIgnoreCase)
             ? "active fw-semibold" : "";
@@ -17,19 +17,22 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" />
+    @* Tema: site.css'den sonra gelir onun ve Bootstrap'in renklerini ezer. *@
+    <link rel="stylesheet" href="~/css/tema.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VeterinerKlinigiRandevuSistemi.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">🐾 Veteriner Kliniği</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Veteriner <span class="vk-marka-vurgu">Kliniği</span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    @* text-dark kaldırıldı: Bootstrap'in kendi renkleri sayesinde "active" bağlantı daha koyu görünür *@
+                    @* Bootstrap'in kendi renkleri sayesinde "active" bağlantısı daha koyu görünür *@
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link @Aktif("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
@@ -76,6 +79,10 @@
             </div>
         </nav>
     </header>
+
+    @* Bazı sayfalar (ana sayfa) container dışında, boydan boya bir bant göstermek ister *@
+    @await RenderSectionAsync("UstBant", required: false)
+
     <div class="container">
         <main role="main" class="pb-3">
             @* Başarı mesajını göster (site.js 5 saniye sonra otomatik kapatır) *@

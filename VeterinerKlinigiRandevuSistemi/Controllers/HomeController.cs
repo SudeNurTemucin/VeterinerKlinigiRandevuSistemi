@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
+using System.Security.Claims;
 using VeterinerKlinigiRandevuSistemi.Data;
 using VeterinerKlinigiRandevuSistemi.Models;
+using VeterinerKlinigiRandevuSistemi.Services;
 using VeterinerKlinigiRandevuSistemi.ViewModels;
 
 namespace VeterinerKlinigiRandevuSistemi.Controllers
@@ -11,10 +13,12 @@ namespace VeterinerKlinigiRandevuSistemi.Controllers
     public class HomeController : Controller
     {
         private readonly UygulamaDbContext _db;
+        private readonly IRandevuServisi _randevuServisi;
 
-        public HomeController(UygulamaDbContext db)
+        public HomeController(UygulamaDbContext db, IRandevuServisi randevuServisi)
         {
             _db = db;
+            _randevuServisi = randevuServisi;
         }
 
         //Ana sayfa herkese açık: klinikleri, hizmetlerini ve veterinerlerini tanıtır.
@@ -44,11 +48,22 @@ namespace VeterinerKlinigiRandevuSistemi.Controllers
                             .ToList(),
                         Veterinerler = k.Veterinerler
                             .OrderBy(v => v.Ad)
-                            .Select(v => "Dr. " + v.Ad + " " + v.Soyad)
+                            .Select(v => new VeterinerKarti { Ad = v.Ad, Soyad = v.Soyad })
                             .ToList()
                     })
                     .ToListAsync()
             };
+
+            //Üye giriş yaptıysa: en yakın aktif (bekleyen/onaylı) randevusu "randevu fişi" olarak gösterilir.
+            if (User.IsInRole(Roller.Uye))
+            {
+                var kullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+                var randevular = await _randevuServisi.KullanicininRandevulariAsync(kullaniciId);
+                model.SiradakiRandevu = randevular
+                    .Where(r => r.Aktif && r.Baslangic >= DateTime.Now)
+                    .OrderBy(r => r.Baslangic)
+                    .FirstOrDefault();
+            }
 
             return View(model);
         }
@@ -57,6 +72,7 @@ namespace VeterinerKlinigiRandevuSistemi.Controllers
         {
             return View();
         }
+
 
         public IActionResult Durum(int kod)
         {

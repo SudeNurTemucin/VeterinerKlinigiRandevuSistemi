@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigiRandevuSistemi.Models;
@@ -86,8 +86,14 @@ public class HesapController : Controller
             return RedirectToAction("Index", "Home");
         }
 
+  
+        var epostaHatasiVar = sonuc.Errors.Any(h => h.Code == nameof(IdentityErrorDescriber.DuplicateEmail));
         foreach (var hata in sonuc.Errors)
         {
+            if (epostaHatasiVar && hata.Code == nameof(IdentityErrorDescriber.DuplicateUserName))
+            {
+                continue;
+            }
             ModelState.AddModelError(string.Empty, hata.Description);
         }
         return View(model);
