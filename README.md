@@ -263,6 +263,8 @@ erDiagram
 | ![Admin paneli](docs/ekran-goruntuleri/09-admin-paneli.png) | ![Çalışma saatleri](docs/ekran-goruntuleri/10-calisma-saatleri.png) |
 | **Başkasının kaydına erişim denemesi (404)** | **API dokümanı (Scalar)** |
 | ![404](docs/ekran-goruntuleri/11-yetkisiz-erisim-404.png) | ![Scalar](docs/ekran-goruntuleri/12-scalar.png) |
+| **Evcil hayvan detayı (fotoğraf yükleme)** | **Yetkisiz rol erişimi (Üye → Admin sayfası)** |
+| ![Evcil hayvan detayı](docs/ekran-goruntuleri/15-evcil-hayvan-detay.png) | ![Erişim engellendi](docs/ekran-goruntuleri/16-erisim-engellendi.png) |
 
 ---
 
@@ -434,6 +436,8 @@ Uygulama, **Model Context Protocol (MCP)** destekleyen yapay zekâ asistanların
 2. **Anahtar oluştur** düğmesine basın. Anahtar (`vk_...`) sadece bir kez gösterilir; kopyalayın.
 3. Asistan, isteklerde `Authorization: Bearer <anahtar>` başlığını gönderir. Sunucu anahtarın SHA-256 özetini veritabanındakiyle karşılaştırır ve isteği o kullanıcı adına (rolleriyle birlikte) çalıştırır.
 4. Anahtar aynı sayfadan yenilenebilir veya iptal edilebilir.
+
+![MCP Anahtarım sayfası](docs/ekran-goruntuleri/17-mcp-anahtarim.png)
 
 ### Visual Studio (GitHub Copilot) ile bağlanma
 
